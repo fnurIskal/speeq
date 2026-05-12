@@ -1,0 +1,362 @@
+import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import type { Category, SessionPhase, SessionWord, Word } from "./types";
+import { languages, DEFAULT_LANGUAGE } from "./languages";
+import type { LanguageCode } from "./languages";
+import { CategorySelector } from "./components/CategorySelector";
+import { WordCard } from "./components/WordCard";
+import { SessionSummary } from "./components/SessionSummary";
+import { t } from "./i18n";
+
+const wordData: Record<Category, () => Promise<Word[]>> = {
+  countries:  () => import("./data/countries.json").then((m) => m.default as Word[]),
+  family:     () => import("./data/family.json").then((m) => m.default as Word[]),
+  body:       () => import("./data/body.json").then((m) => m.default as Word[]),
+  home:       () => import("./data/home.json").then((m) => m.default as Word[]),
+  food:       () => import("./data/food.json").then((m) => m.default as Word[]),
+  nature:     () => import("./data/nature.json").then((m) => m.default as Word[]),
+  animals:    () => import("./data/animals.json").then((m) => m.default as Word[]),
+  transport:  () => import("./data/transport.json").then((m) => m.default as Word[]),
+  city:       () => import("./data/city.json").then((m) => m.default as Word[]),
+  shopping:   () => import("./data/shopping.json").then((m) => m.default as Word[]),
+  weather:    () => import("./data/weather.json").then((m) => m.default as Word[]),
+  work:       () => import("./data/work.json").then((m) => m.default as Word[]),
+  time:       () => import("./data/time.json").then((m) => m.default as Word[]),
+  numbers:    () => import("./data/numbers.json").then((m) => m.default as Word[]),
+  colors:     () => import("./data/colors.json").then((m) => m.default as Word[]),
+  clothes:    () => import("./data/clothes.json").then((m) => m.default as Word[]),
+};
+
+const SESSION_SIZE = 10;
+const LS_CATEGORIES = "speeq_categories";
+const LS_LEARNED = "speeq_learned";
+const LS_EXCLUDE_LEARNED = "speeq_excludeLearned";
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export default function App() {
+  const [phase, setPhase] = useState<SessionPhase>("onboarding");
+  const [activeLang, setActiveLang] = useState<LanguageCode>(DEFAULT_LANGUAGE);
+  const [selectedCategories, setSelectedCategories] = useState<Category[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_CATEGORIES) || "[]") as string[];
+      return saved.filter((c): c is Category => c in wordData);
+    } catch { return []; }
+  });
+  const [learnedIds, setLearnedIds] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(LS_LEARNED) || "[]"));
+    } catch { return new Set(); }
+  });
+  const [excludeLearned, setExcludeLearned] = useState(() =>
+    localStorage.getItem(LS_EXCLUDE_LEARNED) === "true"
+  );
+  const [sessionWords, setSessionWords] = useState<SessionWord[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [showLearnedView, setShowLearnedView] = useState(false);
+  const [showLangMenu, setShowLangMenu] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem(LS_CATEGORIES, JSON.stringify(selectedCategories));
+  }, [selectedCategories]);
+
+  useEffect(() => {
+    localStorage.setItem(LS_LEARNED, JSON.stringify([...learnedIds]));
+  }, [learnedIds]);
+
+  useEffect(() => {
+    localStorage.setItem(LS_EXCLUDE_LEARNED, String(excludeLearned));
+  }, [excludeLearned]);
+
+  async function buildSession(cats: Category[], missedWords?: SessionWord[]) {
+    if (missedWords) {
+      const refreshed = missedWords.map((w) => ({ ...w, passed: null as null, score: null as null, attempts: 0 }));
+      setSessionWords(refreshed);
+      setCurrentIndex(0);
+      setPhase("session");
+      return;
+    }
+    const loaded = await Promise.all(
+      cats.map(async (cat) => {
+        const words = await wordData[cat]();
+        return words.map((w) => ({ ...w, category: cat, passed: null as null, score: null as null, attempts: 0 }));
+      })
+    );
+    let pool = loaded.flat() as SessionWord[];
+    if (excludeLearned) {
+      pool = pool.filter((w) => !learnedIds.has(`${w.category}-${w.id}`));
+    }
+    const picked = shuffle(pool).slice(0, SESSION_SIZE);
+    setSessionWords(picked);
+    setCurrentIndex(0);
+    setPhase("session");
+  }
+
+  function handleStart() {
+    buildSession(selectedCategories);
+  }
+
+  function handleResult(passed: boolean, score: number) {
+    setSessionWords((prev) =>
+      prev.map((w, i) =>
+        i === currentIndex ? { ...w, passed, score, attempts: w.attempts + 1 } : w
+      )
+    );
+  }
+
+  function handleNext() {
+    if (currentIndex >= sessionWords.length - 1) {
+      setPhase("summary");
+    } else {
+      setCurrentIndex((i) => i + 1);
+    }
+  }
+
+  function handleSkip() {
+    setSessionWords((prev) =>
+      prev.map((w, i) => (i === currentIndex ? { ...w, passed: null, score: null } : w))
+    );
+    if (currentIndex >= sessionWords.length - 1) {
+      setPhase("summary");
+    } else {
+      setCurrentIndex((i) => i + 1);
+    }
+  }
+
+  function handleToggleLearned(wordKey: string) {
+    setLearnedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(wordKey)) next.delete(wordKey);
+      else next.add(wordKey);
+      return next;
+    });
+  }
+
+  function handleRetryMissed() {
+    const missed = sessionWords.filter((w) => w.passed === false);
+    buildSession(selectedCategories, missed);
+  }
+
+  function handleNewSession() {
+    setPhase("onboarding");
+  }
+
+  const langConfig = languages[activeLang];
+
+  return (
+    <div className="min-h-screen bg-ink-900 relative">
+      {/* Grain overlay */}
+      <div
+        className="fixed inset-0 pointer-events-none z-50 opacity-[0.025]"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+        }}
+      />
+
+      {/* Header */}
+      <header className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-6 py-3.5 bg-ink-900/80 backdrop-blur-md border-b border-ink-600/40">
+        <div className="flex items-center gap-2 select-none">
+          <span className="font-display text-xl font-bold text-cream-100">Speeq</span>
+          <span className="text-sm opacity-70">🇷🇺</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowLearnedView(!showLearnedView)}
+            className="font-mono text-xs text-cream-400 hover:text-gold-500 tracking-wider transition-colors px-3 py-1.5 rounded-full hover:bg-ink-700"
+          >
+            ★ {learnedIds.size}
+          </button>
+
+          <div className="relative">
+            <button
+              onClick={() => setShowLangMenu(!showLangMenu)}
+              className="font-mono text-xs text-cream-400 hover:text-cream-100 transition-colors px-3 py-1.5 rounded-lg hover:bg-ink-700 flex items-center gap-1.5"
+            >
+              {langConfig.flag} <span className="hidden sm:inline">{langConfig.name}</span>
+              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <AnimatePresence>
+              {showLangMenu && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 top-full mt-2 bg-ink-700 border border-ink-500 rounded-xl overflow-hidden shadow-xl min-w-[160px]"
+                >
+                  {Object.entries(languages).map(([code, lang]) => (
+                    <button
+                      key={code}
+                      onClick={() => {
+                        if (lang.available) setActiveLang(code as LanguageCode);
+                        setShowLangMenu(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-4 py-3 text-left font-sans text-sm transition-colors ${
+                        lang.available
+                          ? "text-cream-200 hover:bg-ink-600 cursor-pointer"
+                          : "text-cream-400/40 cursor-not-allowed"
+                      } ${code === activeLang ? "bg-ink-600" : ""}`}
+                    >
+                      <span>{lang.flag}</span>
+                      <span>{lang.name}</span>
+                      {!lang.available && (
+                        <span className="ml-auto font-mono text-xs text-cream-400/30">{t("comingSoon")}</span>
+                      )}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </header>
+
+      {/* Learned words side panel */}
+      <AnimatePresence>
+        {showLearnedView && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowLearnedView(false)}
+              className="fixed inset-0 bg-ink-900/60 z-40 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, x: "100%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "100%" }}
+              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              className="fixed inset-y-0 right-0 w-full max-w-sm bg-ink-800 border-l border-ink-600 z-50 overflow-y-auto"
+            >
+              <div className="p-6 pt-20">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="font-display text-2xl text-cream-100 font-bold">{t("learnedWords")}</h2>
+                  <button onClick={() => setShowLearnedView(false)} className="text-cream-400 hover:text-cream-100 transition-colors">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 mb-6 p-3 bg-ink-700 rounded-xl">
+                  <button
+                    onClick={() => setExcludeLearned(!excludeLearned)}
+                    className={`relative w-9 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${excludeLearned ? "bg-crimson-500" : "bg-ink-500"}`}
+                  >
+                    <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all duration-200 ${excludeLearned ? "left-4" : "left-0.5"}`} />
+                  </button>
+                  <span className="font-sans text-sm text-cream-300">{t("excludeLearned")}</span>
+                </div>
+
+                {learnedIds.size === 0 ? (
+                  <p className="font-sans text-cream-400 text-sm">{t("noLearnedWords")}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {[...learnedIds].map((key) => {
+                      const parts = key.split("-");
+                      const cat = parts[0];
+                      const id = parts[1];
+                      return (
+                        <div key={key} className="flex items-center justify-between p-3 bg-ink-700 rounded-xl">
+                          <div>
+                            <span className="font-mono text-xs text-cream-400 uppercase">{cat}</span>
+                            <p className="font-display text-sm text-cream-200">word #{id}</p>
+                          </div>
+                          <button
+                            onClick={() => handleToggleLearned(key)}
+                            className="text-cream-400 hover:text-crimson-400 transition-colors p-1"
+                          >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Main content */}
+      <main className="pt-14">
+        <AnimatePresence mode="wait">
+          {phase === "onboarding" && (
+            <motion.div
+              key="onboarding"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <CategorySelector
+                selected={selectedCategories}
+                onChange={setSelectedCategories}
+                onStart={handleStart}
+              />
+            </motion.div>
+          )}
+
+          {phase === "session" && sessionWords.length > 0 && (
+            <motion.div
+              key="session"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="relative px-6 py-8 flex flex-col items-center overflow-hidden min-h-[calc(100vh-3.5rem)]"
+            >
+              <div className="absolute inset-0 bg-grid opacity-[0.38] pointer-events-none" />
+              <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-gold-400 opacity-10 blur-[90px] pointer-events-none" />
+              <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-crimson-400 opacity-[0.08] blur-[70px] pointer-events-none" />
+              <AnimatePresence mode="wait">
+                <WordCard
+                  key={`${sessionWords[currentIndex].category}-${sessionWords[currentIndex].id}`}
+                  word={sessionWords[currentIndex]}
+                  index={currentIndex}
+                  total={sessionWords.length}
+                  languageCode={langConfig.code}
+                  learnedIds={learnedIds}
+                  onResult={handleResult}
+                  onNext={handleNext}
+                  onSkip={handleSkip}
+                  onToggleLearned={handleToggleLearned}
+                />
+              </AnimatePresence>
+            </motion.div>
+          )}
+
+          {phase === "summary" && (
+            <motion.div
+              key="summary"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <SessionSummary
+                words={sessionWords}
+                onRetryMissed={handleRetryMissed}
+                onNewSession={handleNewSession}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
