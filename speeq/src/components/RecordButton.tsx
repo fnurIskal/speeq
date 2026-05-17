@@ -11,31 +11,50 @@ export function RecordButton({ isRecording, isSupported, onStart, onStop }: Prop
   if (!isSupported) return null;
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="relative flex items-center justify-center">
-        {/* Idle attention pulse — always visible, slows down when recording */}
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {/* Ambient glow ring — idle */}
         <motion.span
-          className="absolute rounded-full"
-          style={{ width: 90, height: 90, background: "rgba(192,107,80,0.18)" }}
-          animate={{ scale: [1, 1.28, 1], opacity: [0.7, 0, 0.7] }}
-          transition={{ duration: isRecording ? 1.1 : 2.2, repeat: Infinity, ease: "easeInOut" }}
+          style={{
+            position: "absolute",
+            width: 94,
+            height: 94,
+            borderRadius: "50%",
+            background: isRecording
+              ? "rgba(255,92,184,0.22)"
+              : "rgba(255,255,255,0.08)",
+          }}
+          animate={{ scale: [1, 1.3, 1], opacity: [0.8, 0, 0.8] }}
+          transition={{ duration: isRecording ? 1.0 : 2.2, repeat: Infinity, ease: "easeInOut" }}
         />
         <motion.span
-          className="absolute rounded-full"
-          style={{ width: 90, height: 90, background: "rgba(192,107,80,0.10)" }}
-          animate={{ scale: [1, 1.55, 1], opacity: [0.5, 0, 0.5] }}
-          transition={{ duration: isRecording ? 1.1 : 2.2, repeat: Infinity, ease: "easeInOut", delay: isRecording ? 0.35 : 0.7 }}
+          style={{
+            position: "absolute",
+            width: 94,
+            height: 94,
+            borderRadius: "50%",
+            background: isRecording
+              ? "rgba(255,92,184,0.12)"
+              : "rgba(255,255,255,0.05)",
+          }}
+          animate={{ scale: [1, 1.6, 1], opacity: [0.6, 0, 0.6] }}
+          transition={{ duration: isRecording ? 1.0 : 2.2, repeat: Infinity, ease: "easeInOut", delay: isRecording ? 0.35 : 0.7 }}
         />
 
-        {/* Extra rings while recording */}
+        {/* Extra burst ring while recording */}
         <AnimatePresence>
           {isRecording && (
             <motion.span
               key="rec-ring"
-              className="absolute rounded-full"
-              style={{ width: 90, height: 90, background: "rgba(192,107,80,0.22)" }}
-              initial={{ scale: 1, opacity: 0.8 }}
-              animate={{ scale: 2.2, opacity: 0 }}
+              style={{
+                position: "absolute",
+                width: 94,
+                height: 94,
+                borderRadius: "50%",
+                background: "rgba(255,92,184,0.28)",
+              }}
+              initial={{ scale: 1, opacity: 0.9 }}
+              animate={{ scale: 2.4, opacity: 0 }}
               exit={{}}
               transition={{ duration: 1.0, repeat: Infinity, ease: "easeOut" }}
             />
@@ -51,22 +70,38 @@ export function RecordButton({ isRecording, isSupported, onStart, onStop }: Prop
             width: 90,
             height: 90,
             borderRadius: "50%",
+            border: "none",
+            cursor: "pointer",
+            position: "relative",
+            zIndex: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             background: isRecording
-              ? "linear-gradient(145deg, #c87a62, #b05840)"
-              : "linear-gradient(145deg, #ce7a60, #c06b50)",
+              ? "linear-gradient(145deg, #e8609a, #c94080)"
+              : "linear-gradient(145deg, #1e1e1e, #141414)",
             boxShadow: isRecording
-              ? "0 0 0 4px rgba(192,107,80,0.25), 0 8px 28px rgba(192,107,80,0.55), 0 3px 8px rgba(0,0,0,0.12)"
-              : "0 6px 24px rgba(192,107,80,0.45), 0 2px 6px rgba(0,0,0,0.10)",
+              ? "0 0 0 3px rgba(255,92,184,0.35), 0 10px 40px rgba(255,92,184,0.5), 0 4px 12px rgba(0,0,0,0.3)"
+              : "0 6px 28px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1) inset",
           }}
-          className="relative z-10 flex items-center justify-center"
         >
+          {/* Inner shine */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              borderRadius: "50%",
+              background: "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 55%)",
+              pointerEvents: "none",
+            }}
+          />
           {isRecording ? (
             <motion.span
               style={{
                 width: 22,
                 height: 22,
                 borderRadius: 5,
-                background: "#fffdf9",
+                background: "#ffffff",
               }}
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
@@ -74,7 +109,7 @@ export function RecordButton({ isRecording, isSupported, onStart, onStop }: Prop
             />
           ) : (
             <svg
-              style={{ width: 36, height: 36, color: "#fffdf9" }}
+              style={{ width: 36, height: 36, color: "#ffffff" }}
               fill="currentColor"
               viewBox="0 0 24 24"
             >
@@ -86,8 +121,14 @@ export function RecordButton({ isRecording, isSupported, onStart, onStop }: Prop
       </div>
 
       <p
-        className="font-mono text-xs tracking-wider uppercase"
-        style={{ color: isRecording ? "#c06b50" : "#9a8f85" }}
+        style={{
+          fontFamily: "'Space Mono', monospace",
+          fontSize: 11,
+          letterSpacing: "0.16em",
+          textTransform: "uppercase",
+          color: isRecording ? "#FF5CB8" : "rgba(255,255,255,0.3)",
+          margin: 0,
+        }}
       >
         {isRecording ? "● Recording — tap to stop" : "Tap to record"}
       </p>

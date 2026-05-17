@@ -35,7 +35,7 @@ export interface CategoryMeta {
   color: string;
 }
 
-export type SessionPhase = "onboarding" | "session" | "summary" | "learned";
+export type SessionPhase = "landing" | "onboarding" | "session" | "summary" | "learned" | "coming-soon";
 
 export interface SessionWord extends Word {
   category: Category;

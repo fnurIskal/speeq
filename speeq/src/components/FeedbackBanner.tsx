@@ -14,43 +14,73 @@ export function FeedbackBanner({ passed, score, tip }: Props) {
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="w-full rounded-2xl p-4 border"
       style={{
-        background: passed ? "#f0faf4" : "#fdf4f2",
-        borderColor: passed ? "#a8d8b8" : "#e8b4a4",
+        width: "100%",
+        borderRadius: 18,
+        padding: 16,
+        border: `1px solid ${passed ? "rgba(0,223,138,0.25)" : "rgba(255,92,184,0.25)"}`,
+        background: passed ? "rgba(0,223,138,0.07)" : "rgba(255,92,184,0.07)",
       }}
     >
-      <div className="flex items-center gap-3 mb-2">
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: tip ? 10 : 0 }}>
         <span
-          className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
           style={{
-            background: passed ? "#d4f0e0" : "#fde0d8",
-            color: passed ? "#2d7a4e" : "#b0432a",
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 14,
+            fontWeight: 700,
+            background: passed ? "rgba(0,223,138,0.18)" : "rgba(255,92,184,0.18)",
+            color: passed ? "#00DF8A" : "#FF5CB8",
+            flexShrink: 0,
           }}
         >
           {passed ? "✓" : "✗"}
         </span>
-        <div>
+        <div style={{ flex: 1 }}>
           <p
-            className="font-sans font-semibold text-sm"
-            style={{ color: passed ? "#2d7a4e" : "#b0432a" }}
+            style={{
+              fontSize: 14,
+              fontWeight: 700,
+              color: passed ? "#00DF8A" : "#FF5CB8",
+              margin: 0,
+              fontFamily: "'Syne', system-ui, sans-serif",
+            }}
           >
             {passed ? "Well done!" : "Keep practicing"}
           </p>
-          <div className="flex items-center gap-2 mt-0.5">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 5 }}>
             <div
-              className="w-24 h-1.5 rounded-full overflow-hidden"
-              style={{ background: passed ? "#c8e8d4" : "#f0ccc0" }}
+              style={{
+                flex: 1,
+                height: 4,
+                borderRadius: 99,
+                background: "rgba(255,255,255,0.08)",
+                overflow: "hidden",
+                maxWidth: 100,
+              }}
             >
               <motion.div
-                className="h-full rounded-full"
-                style={{ background: passed ? "#3d9e60" : "#c06b50" }}
+                style={{
+                  height: "100%",
+                  borderRadius: 99,
+                  background: passed ? "#00DF8A" : "#FF5CB8",
+                }}
                 initial={{ width: 0 }}
                 animate={{ width: `${pct}%` }}
                 transition={{ duration: 0.6, delay: 0.1 }}
               />
             </div>
-            <span className="font-mono text-xs" style={{ color: "#9a8f85" }}>
+            <span
+              style={{
+                fontFamily: "'Space Mono', monospace",
+                fontSize: 11,
+                color: "rgba(255,255,255,0.35)",
+              }}
+            >
               {pct}%
             </span>
           </div>
@@ -58,8 +88,15 @@ export function FeedbackBanner({ passed, score, tip }: Props) {
       </div>
       {tip && (
         <p
-          className="font-sans text-xs leading-relaxed border-l-2 pl-3 mt-1"
-          style={{ color: "#7a6040", borderColor: "#f0c060" }}
+          style={{
+            fontSize: 12,
+            lineHeight: 1.6,
+            borderLeft: "2px solid rgba(255,208,0,0.5)",
+            paddingLeft: 10,
+            marginTop: 4,
+            color: "rgba(255,255,255,0.45)",
+            fontFamily: "'Syne', system-ui, sans-serif",
+          }}
         >
           {tip}
         </p>

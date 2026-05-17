@@ -44,7 +44,6 @@ export function WordCard({
 
   function speakWord() {
     window.speechSynthesis.cancel();
-    // Chrome bug: cancel() + immediate speak() often fails; small delay fixes it
     setTimeout(() => {
       const utt = new SpeechSynthesisUtterance(word.russian);
       utt.lang = languageCode;
@@ -113,126 +112,197 @@ export function WordCard({
       className="w-full max-w-xl mx-auto"
     >
       {/* Progress bar */}
-      <div className="flex items-center gap-3 mb-5">
-        <div className="flex-1 rounded-full overflow-hidden" style={{ height: 8, background: "#d4c5b5" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+        <div
+          style={{
+            flex: 1,
+            height: 4,
+            borderRadius: 99,
+            background: "rgba(255,255,255,0.08)",
+            overflow: "hidden",
+          }}
+        >
           <motion.div
-            className="h-full rounded-full"
-            style={{ background: "#c06b50" }}
+            style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg, #FF5CB8, #3B9EFF)" }}
             initial={{ width: `${(index / total) * 100}%` }}
             animate={{ width: `${((index + 1) / total) * 100}%` }}
             transition={{ duration: 0.5 }}
           />
         </div>
-        <span className="font-mono text-[11px]" style={{ color: "#c9b9a8" }}>
+        <span
+          style={{
+            fontFamily: "'Space Mono', monospace",
+            fontSize: 11,
+            color: "rgba(255,255,255,0.3)",
+          }}
+        >
           {index + 1} / {total}
         </span>
       </div>
 
       {/* Card */}
       <div
-        className="relative rounded-3xl p-7 mb-4"
         style={{
-          background: "#fffdf9",
-          boxShadow: "0 12px 48px rgba(0,0,0,0.13), 0 3px 10px rgba(0,0,0,0.07)",
+          position: "relative",
+          borderRadius: 28,
+          padding: 28,
+          marginBottom: 16,
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.09)",
+          backdropFilter: "blur(24px)",
+          WebkitBackdropFilter: "blur(24px)",
+          boxShadow: "0 24px 80px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.06) inset",
         }}
       >
+        {/* Shine overlay */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderRadius: 28,
+            background: "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 50%)",
+            pointerEvents: "none",
+          }}
+        />
+
         {/* Category + learned badge */}
-        <div className="flex items-center justify-between mb-6">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
           <span
-            className="font-mono text-[10px] uppercase tracking-[0.2em] px-2.5 py-1 rounded-full"
-            style={{ background: "#f0e8df", color: "#9a8f85" }}
+            style={{
+              fontFamily: "'Space Mono', monospace",
+              fontSize: 10,
+              letterSpacing: "0.2em",
+              textTransform: "uppercase",
+              padding: "4px 12px",
+              borderRadius: 50,
+              background: "rgba(255,255,255,0.07)",
+              border: "1px solid rgba(255,255,255,0.1)",
+              color: "rgba(255,255,255,0.45)",
+            }}
           >
             {word.category}
           </span>
-          <button
+          <motion.button
             onClick={() => onToggleLearned(wordKey)}
-            className="font-mono text-[10px] tracking-wide px-3 py-1 rounded-full border transition-all duration-200"
-            style={isLearned
-              ? { borderColor: "#d4a845", color: "#b08a30", background: "#fdf3d4" }
-              : { borderColor: "#d8cfc8", color: "#9a8f85" }
-            }
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            style={{
+              fontFamily: "'Space Mono', monospace",
+              fontSize: 10,
+              letterSpacing: "0.12em",
+              padding: "4px 12px",
+              borderRadius: 50,
+              border: isLearned ? "1px solid #FFD000" : "1px solid rgba(255,255,255,0.12)",
+              color: isLearned ? "#FFD000" : "rgba(255,255,255,0.35)",
+              background: isLearned ? "rgba(255,208,0,0.1)" : "transparent",
+              cursor: "pointer",
+              transition: "all 0.2s",
+            }}
           >
             {isLearned ? "★ Learned" : "☆ Mark learned"}
-          </button>
+          </motion.button>
         </div>
 
         {/* Russian word */}
-        <div className="text-center mb-6">
-          <h2
-            className="font-display font-bold leading-none mb-3 break-words"
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <motion.h2
+            key={isWrong ? `w-wrong-${attemptCount}` : "w-idle"}
+            animate={isWrong ? { x: [0, -6, 6, -6, 6, -3, 3, 0], transition: { duration: 0.5 } } : {}}
             style={{
-              color: "#2d1f14",
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontWeight: 700,
+              color: "#ffffff",
+              lineHeight: 1.1,
+              marginBottom: 12,
               fontSize: `clamp(2rem, ${Math.max(3, 10 - word.stressed.length * 0.35)}vw + 1rem, ${
                 word.stressed.length <= 8  ? "4.5rem" :
                 word.stressed.length <= 12 ? "3.5rem" :
                 word.stressed.length <= 16 ? "2.75rem" : "2.25rem"
               })`,
+              textShadow: "0 0 60px rgba(255,92,184,0.2)",
             }}
           >
             {word.stressed}
-          </h2>
+          </motion.h2>
 
-          {/* Listen + phonetic toggle row */}
-          <motion.div
-            key={isWrong ? `au-wrong-${attemptCount}` : "au-idle"}
-            animate={isWrong ? { x: [0, -5, 5, -5, 5, -3, 3, 0], transition: { duration: 0.5 } } : {}}
-            className="flex items-center justify-center gap-3"
-          >
+          {/* Listen + phonetic */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexDirection: "column" }}>
             <motion.button
               onClick={speakWord}
               disabled={isRecording}
-              whileTap={isRecording ? {} : { scale: 0.9 }}
-              className="flex items-center gap-1.5 font-mono text-xs px-3 py-1 rounded-full border transition-all duration-200"
-              style={isRecording
-                ? { borderColor: "#e0d0c8", color: "#c8b5a8", cursor: "not-allowed" }
-                : { borderColor: "#e0cfc5", color: "#c06b50" }
-              }
+              whileHover={!isRecording ? { scale: 1.05 } : {}}
+              whileTap={!isRecording ? { scale: 0.93 } : {}}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontFamily: "'Space Mono', monospace",
+                fontSize: 11,
+                letterSpacing: "0.1em",
+                padding: "6px 16px",
+                borderRadius: 50,
+                border: isRecording ? "1px solid rgba(255,255,255,0.06)" : "1px solid rgba(255,92,184,0.4)",
+                color: isRecording ? "rgba(255,255,255,0.2)" : "#FF5CB8",
+                background: isRecording ? "transparent" : "rgba(255,92,184,0.08)",
+                cursor: isRecording ? "not-allowed" : "pointer",
+                transition: "all 0.2s",
+              }}
               title={isRecording ? "Stop recording first" : "Listen to pronunciation"}
             >
-              <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+              <svg style={{ width: 13, height: 13 }} fill="currentColor" viewBox="0 0 24 24">
                 <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
               </svg>
               {t("listen")}
             </motion.button>
-          </motion.div>
 
-          {/* Phonetic — always visible */}
-          <motion.span
-            key={isWrong ? `ph-wrong-${attemptCount}` : "ph-idle"}
-            animate={isWrong ? { x: [0, -5, 5, -5, 5, -3, 3, 0], transition: { duration: 0.5 } } : {}}
-            className="font-mono text-sm mt-2 block"
-            style={{ color: "#9a8f85" }}
-          >
-            /{word.phonetic}/
-          </motion.span>
+            <span
+              style={{
+                fontFamily: "'Space Mono', monospace",
+                fontSize: 13,
+                color: "rgba(255,255,255,0.3)",
+                marginTop: 2,
+              }}
+            >
+              /{word.phonetic}/
+            </span>
+          </div>
         </div>
 
         {/* Meaning */}
         <div
-          className="rounded-2xl px-5 py-3.5 mb-4"
-          style={{ background: "#f5ede5" }}
+          style={{
+            borderRadius: 16,
+            padding: "12px 18px",
+            marginBottom: 14,
+            background: "rgba(59,158,255,0.07)",
+            border: "1px solid rgba(59,158,255,0.15)",
+          }}
         >
-          <p className="font-sans text-sm text-center" style={{ color: "#6b5040" }}>
-            <span className="font-semibold" style={{ color: "#4a3020" }}>{t("meaning")}: </span>
+          <p style={{ fontSize: 14, textAlign: "center", color: "rgba(255,255,255,0.65)", margin: 0 }}>
+            <span style={{ fontWeight: 600, color: "rgba(255,255,255,0.85)" }}>{t("meaning")}: </span>
             {word.meaning}
           </p>
         </div>
 
-        {/* Tip — always visible */}
+        {/* Tip */}
         <div
-          className="rounded-2xl px-4 py-3.5 mb-6 border"
-          style={{ background: "#fdf3e3", borderColor: "#f0d9a8" }}
+          style={{
+            borderRadius: 16,
+            padding: "12px 16px",
+            marginBottom: 24,
+            background: "rgba(255,208,0,0.06)",
+            border: "1px solid rgba(255,208,0,0.18)",
+          }}
         >
-          <div className="flex items-start gap-2.5">
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
             <svg
-              className="w-4 h-4 flex-shrink-0 mt-0.5"
-              style={{ color: "#d4a030" }}
+              style={{ width: 15, height: 15, flexShrink: 0, marginTop: 2, color: "#FFD000" }}
               fill="currentColor"
               viewBox="0 0 24 24"
             >
               <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/>
             </svg>
-            <p className="font-sans text-sm leading-relaxed" style={{ color: "#7a6040" }}>
+            <p style={{ fontSize: 13, lineHeight: 1.6, color: "rgba(255,255,255,0.5)", margin: 0 }}>
               {word.tip}
             </p>
           </div>
@@ -246,7 +316,7 @@ export function WordCard({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col items-center gap-5"
+              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}
             >
               <RecordButton
                 isRecording={isRecording}
@@ -256,28 +326,50 @@ export function WordCard({
               />
 
               {(useFallback || !SpeechRecognitionAPI) && (
-                <div className="w-full">
-                  <p className="font-mono text-xs text-center mb-2" style={{ color: "#9a8f85" }}>
+                <div style={{ width: "100%" }}>
+                  <p
+                    style={{
+                      fontFamily: "'Space Mono', monospace",
+                      fontSize: 11,
+                      textAlign: "center",
+                      marginBottom: 8,
+                      color: "rgba(255,255,255,0.3)",
+                    }}
+                  >
                     {t("fallbackMode")}
                   </p>
-                  <div className="flex gap-2">
+                  <div style={{ display: "flex", gap: 8 }}>
                     <input
                       type="text"
                       value={fallbackText}
                       onChange={(e) => setFallbackText(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleFallbackSubmit()}
                       placeholder={t("fallbackPlaceholder")}
-                      className="flex-1 rounded-xl px-4 py-2.5 font-sans text-sm focus:outline-none border"
                       style={{
-                        background: "#f5ede5",
-                        borderColor: "#e0cfc5",
-                        color: "#4a3020",
+                        flex: 1,
+                        borderRadius: 14,
+                        padding: "10px 16px",
+                        fontSize: 14,
+                        outline: "none",
+                        background: "rgba(255,255,255,0.06)",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        color: "#ffffff",
+                        fontFamily: "'Syne', system-ui, sans-serif",
                       }}
                     />
                     <button
                       onClick={handleFallbackSubmit}
-                      className="px-4 py-2.5 rounded-xl font-sans text-sm font-semibold transition-colors"
-                      style={{ background: "#c06b50", color: "#fffdf9" }}
+                      style={{
+                        padding: "10px 18px",
+                        borderRadius: 14,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        background: "#FF5CB8",
+                        color: "#0f0f0f",
+                        border: "none",
+                        cursor: "pointer",
+                        fontFamily: "'Syne', system-ui, sans-serif",
+                      }}
                     >
                       {t("fallbackSubmit")}
                     </button>
@@ -290,24 +382,48 @@ export function WordCard({
               key="result"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex flex-col items-center gap-4"
+              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}
             >
               <FeedbackBanner key={attemptCount} passed={feedback.passed} score={feedback.score} tip={feedback.tip} />
-              <div className="flex gap-3 w-full">
-                <button
+              <div style={{ display: "flex", gap: 12, width: "100%" }}>
+                <motion.button
                   onClick={handleRetry}
-                  className="flex-1 py-3 px-5 rounded-full border font-sans text-sm font-semibold transition-all"
-                  style={{ borderColor: "#d8cfc8", color: "#6b5a4e" }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  style={{
+                    flex: 1,
+                    padding: "13px 20px",
+                    borderRadius: 50,
+                    border: "1px solid rgba(255,255,255,0.15)",
+                    color: "rgba(255,255,255,0.65)",
+                    background: "rgba(255,255,255,0.05)",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    fontFamily: "'Syne', system-ui, sans-serif",
+                  }}
                 >
                   {t("retry")}
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   onClick={onNext}
-                  className="flex-1 py-3 px-5 rounded-full font-sans text-sm font-semibold transition-all"
-                  style={{ background: "#2d1f14", color: "#fffdf9" }}
+                  whileHover={{ scale: 1.02, boxShadow: "0 8px 24px rgba(255,255,255,0.15)" }}
+                  whileTap={{ scale: 0.97 }}
+                  style={{
+                    flex: 1,
+                    padding: "13px 20px",
+                    borderRadius: 50,
+                    border: "none",
+                    background: "#ffffff",
+                    color: "#0f0f0f",
+                    fontSize: 14,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    fontFamily: "'Syne', system-ui, sans-serif",
+                  }}
                 >
                   {t("nextWord")} →
-                </button>
+                </motion.button>
               </div>
             </motion.div>
           )}
@@ -316,14 +432,26 @@ export function WordCard({
 
       {/* Skip */}
       {!feedback && (
-        <div className="flex justify-center">
-          <button
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <motion.button
             onClick={onSkip}
-            className="font-mono text-[11px] tracking-widest uppercase px-4 py-2 rounded-full transition-colors"
-            style={{ color: "#9e9189" }}
+            whileHover={{ color: "rgba(255,255,255,0.6)" }}
+            style={{
+              fontFamily: "'Space Mono', monospace",
+              fontSize: 11,
+              letterSpacing: "0.18em",
+              textTransform: "uppercase",
+              padding: "8px 18px",
+              borderRadius: 50,
+              color: "rgba(255,255,255,0.25)",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              transition: "color 0.2s",
+            }}
           >
             {t("skip")} →
-          </button>
+          </motion.button>
         </div>
       )}
     </motion.div>

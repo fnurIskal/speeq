@@ -6,6 +6,7 @@ import type { LanguageCode } from "./languages";
 import { CategorySelector } from "./components/CategorySelector";
 import { WordCard } from "./components/WordCard";
 import { SessionSummary } from "./components/SessionSummary";
+import { LandingPage } from "./components/LandingPage";
 import { t } from "./i18n";
 
 const wordData: Record<Category, () => Promise<Word[]>> = {
@@ -42,7 +43,8 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export default function App() {
-  const [phase, setPhase] = useState<SessionPhase>("onboarding");
+  const [phase, setPhase] = useState<SessionPhase>("landing");
+  const [comingSoonLang, setComingSoonLang] = useState<string>("");
   const [activeLang, setActiveLang] = useState<LanguageCode>(DEFAULT_LANGUAGE);
   const [selectedCategories, setSelectedCategories] = useState<Category[]>(() => {
     try {
@@ -161,7 +163,7 @@ export default function App() {
       />
 
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-6 py-3.5 bg-ink-900/80 backdrop-blur-md border-b border-ink-600/40">
+      <header className={`fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-6 py-3.5 bg-ink-900/80 backdrop-blur-md border-b border-ink-600/40 transition-opacity duration-300 ${phase === "landing" || phase === "coming-soon" ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
         <div className="flex items-center gap-2 select-none">
           <span className="font-display text-xl font-bold text-cream-100">Speeq</span>
           <span className="text-sm opacity-70">🇷🇺</span>
@@ -293,8 +295,102 @@ export default function App() {
       </AnimatePresence>
 
       {/* Main content */}
-      <main className="pt-14">
+      <main className={phase === "landing" ? "" : "pt-14"}>
         <AnimatePresence mode="wait">
+          {phase === "landing" && (
+            <motion.div
+              key="landing"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4 }}
+            >
+              <LandingPage
+                onStart={() => setPhase("onboarding")}
+                onComingSoon={(lang) => { setComingSoonLang(lang); setPhase("coming-soon"); }}
+              />
+            </motion.div>
+          )}
+
+          {phase === "coming-soon" && (
+            <motion.div
+              key="coming-soon"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4 }}
+              style={{
+                minHeight: "100vh",
+                background: "#0f0f0f",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                position: "relative",
+                overflow: "hidden",
+              }}
+            >
+              {/* Grid */}
+              <div style={{ position: "absolute", inset: 0, backgroundImage: "linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)", backgroundSize: "80px 80px", pointerEvents: "none" }} />
+              {/* Orb */}
+              <motion.div
+                style={{ position: "absolute", width: 480, height: 480, borderRadius: "50%", background: "radial-gradient(circle, #B06EFF 0%, transparent 70%)", opacity: 0.12, filter: "blur(90px)", top: -140, right: -140, pointerEvents: "none" }}
+                animate={{ scale: [1, 1.1, 1], opacity: [0.12, 0.18, 0.12] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <motion.div
+                style={{ position: "absolute", width: 380, height: 380, borderRadius: "50%", background: "radial-gradient(circle, #3B9EFF 0%, transparent 70%)", opacity: 0.1, filter: "blur(80px)", bottom: -100, left: -100, pointerEvents: "none" }}
+                animate={{ scale: [1, 1.15, 1], opacity: [0.1, 0.16, 0.1] }}
+                transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+              />
+
+              <div style={{ position: "relative", zIndex: 10, textAlign: "center", padding: "0 24px" }}>
+                {/* Small label */}
+                <motion.p
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1, duration: 0.5 }}
+                  style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, letterSpacing: "0.28em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", marginBottom: 20 }}
+                >
+                  {comingSoonLang}
+                </motion.p>
+
+                {/* Headline */}
+                <motion.h1
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(52px, 9vw, 80px)", fontWeight: 700, color: "#ffffff", letterSpacing: "-0.02em", lineHeight: 1.05, marginBottom: 20 }}
+                >
+                  Coming Soon.
+                </motion.h1>
+
+                {/* Sub */}
+                <motion.p
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.32, duration: 0.5 }}
+                  style={{ fontSize: 16, color: "rgba(255,255,255,0.4)", lineHeight: 1.7, maxWidth: 360, margin: "0 auto 40px" }}
+                >
+                  We're working hard to bring {comingSoonLang} pronunciation training to Speeq. Stay tuned!
+                </motion.p>
+
+                {/* Back button */}
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.93 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.44, duration: 0.4 }}
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setPhase("landing")}
+                  style={{ background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 50, padding: "13px 32px", fontSize: 14, fontWeight: 600, cursor: "pointer", letterSpacing: "-0.01em", fontFamily: "'Syne', system-ui, sans-serif" }}
+                >
+                  ← Back to languages
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+
           {phase === "onboarding" && (
             <motion.div
               key="onboarding"
@@ -319,10 +415,13 @@ export default function App() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
               className="relative px-6 py-8 flex flex-col items-center overflow-hidden min-h-[calc(100vh-3.5rem)]"
+              style={{ background: "#0f0f0f" }}
             >
-              <div className="absolute inset-0 bg-grid opacity-[0.38] pointer-events-none" />
-              <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-gold-400 opacity-10 blur-[90px] pointer-events-none" />
-              <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-crimson-400 opacity-[0.08] blur-[70px] pointer-events-none" />
+              {/* Dark grid */}
+              <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "60px 60px", opacity: 0.6 }} />
+              {/* Ambient orbs */}
+              <div className="absolute pointer-events-none" style={{ width: 360, height: 360, top: -100, right: -100, borderRadius: "50%", background: "radial-gradient(circle, #3B9EFF 0%, transparent 70%)", opacity: 0.08, filter: "blur(80px)" }} />
+              <div className="absolute pointer-events-none" style={{ width: 280, height: 280, bottom: -60, left: -60, borderRadius: "50%", background: "radial-gradient(circle, #FF5CB8 0%, transparent 70%)", opacity: 0.08, filter: "blur(70px)" }} />
               <AnimatePresence mode="wait">
                 <WordCard
                   key={`${sessionWords[currentIndex].category}-${sessionWords[currentIndex].id}`}
